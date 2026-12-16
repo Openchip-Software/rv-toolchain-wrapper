@@ -9,7 +9,7 @@ There are no build, test, or lint scripts in this repository.
 ## Architecture
 
 - `bin/rv-wrapper.py` is the single wrapper script for all toolchain tools.
-- Every entry in `bin/` is a **symlink** to `rv-wrapper.py` (including `qemu-riscv64` and `bash`).
+- Every entry in `bin/` is a **symlink** to `rv-wrapper.py` (including `qemu-riscv64`, `sail_riscv_sim` and `bash`), except `bin/sail-riscv64`: a shell script that runs `sail_riscv_sim` with the IME extensions enabled. `share/sail/` holds the bare-metal runtime for programs run in Sail.
 - At runtime the script reads `os.path.basename(sys.argv[0])` to determine which command to invoke inside the container.
 - **Backend detection**: if the resolved image path ends with `.sif` → `singularity exec`; otherwise → `docker`/`podman run`.
 - `os.execvp` is used (not `subprocess`) so the container process replaces the Python process with no residual overhead.

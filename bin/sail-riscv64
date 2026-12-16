@@ -1,0 +1,73 @@
+#!/bin/sh
+# Run a bare-metal RISC-V ELF in the Sail model of the IME SDK, with the
+# IME extensions enabled.
+#
+#   sail-riscv64 [--vlen N] [sail_riscv_sim options...] ELF
+#
+# --vlen N sets VLEN (a power of two, 128..65536); without it Sail's
+# default (256) is used. Other options go to sail_riscv_sim unchanged.
+#
+# The ELF must be built to run on bare metal with HTIF, for example with
+# the runtime in share/sail/ (see README.md); Linux user programs do not
+# run in Sail. The exit status is the program's exit code, as with
+# qemu-riscv64, or 2 if the simulator did not report one.
+#
+# sail_riscv_sim is the wrapper next to this script: it runs the
+# simulator in the SDK image $RV_CONTAINER_IMAGE.
+here=$(dirname "$(readlink -f "$0")")
+sim=$here/sail_riscv_sim
+
+die() {
+  printf 'sail-riscv64: %s\n' "$1" >&2
+  exit 2
+}
+
+vlen=
+case $1 in
+  --vlen)   [ $# -ge 2 ] || die "--vlen needs a value"; vlen=$2; shift 2 ;;
+  --vlen=*) vlen=${1#--vlen=}; shift ;;
+esac
+[ $# -gt 0 ] || die "usage: sail-riscv64 [--vlen N] [sail_riscv_sim options...] ELF"
+
+vlen_json=
+if [ -n "$vlen" ]; then
+  case $vlen in
+    *[!0-9]*) die "--vlen $vlen: not a number" ;;
+  esac
+  exp=7
+  while [ $exp -le 16 ] && [ $((1 << exp)) -ne "$vlen" ]; do
+    exp=$((exp + 1))
+  done
+  [ $exp -le 16 ] || die "--vlen $vlen: not a power of two in 128..65536"
+  vlen_json="\"V\": { \"vlen_exp\": $exp },"
+fi
+
+# The configuration file must be visible in the container: create it in
+# the current directory, which the wrapper mounts.
+cfg=$(mktemp "$PWD/.sail-riscv64.XXXXXX.json") || die "cannot create a file in $PWD"
+trap 'rm -f "$cfg"' EXIT
+trap 'exit 130' INT TERM
+cat > "$cfg" <<EOF
+{
+  "extensions": {
+    $vlen_json
+    "Zvvmm":    { "supported": true },
+    "Zvvmtls":  { "supported": true },
+    "Zvvmttls": { "supported": true }
+  }
+}
+EOF
+
+# The IME extensions are unratified: Sail only accepts the lambda field
+# of vtype with --enable-experimental-extensions. Sail reports the exit
+# code as "SUCCESS" or "FAILURE: <code>"; turn that into the exit status
+# and drop Sail's start-up messages.
+"$sim" --enable-experimental-extensions --config-override "$cfg" "$@" 2>&1 |
+  awk 'BEGIN                                   { rc = 2 }
+       /^SUCCESS$/                             { rc = 0; next }
+       /^FAILURE: [0-9]+/                      { rc = $2 + 0; next }
+       /^enabling unratified extensions\.$/    { next }
+       /^HTIF located at /                     { next }
+       /^Entry point: /                        { next }
+                                               { print; fflush() }
+       END                                     { exit rc }'
