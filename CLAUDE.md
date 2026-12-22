@@ -15,7 +15,9 @@ Two cross-compilation prefixes are exposed as symlinks:
 - `riscv64-openchip-elf-*` — bare-metal / freestanding
 - `riscv64-openchip-linux-gnu-*` — Linux userspace (glibc)
 
-`bash` and `qemu-riscv64` are also symlinks; `bash` opens an interactive shell inside the container.
+`bash`, `qemu-riscv64` and `sail_riscv_sim` are also symlinks; `bash` opens an interactive shell inside the container.
+
+`bin/sail-riscv64` is the one exception: a POSIX shell script (not a symlink) that runs `bin/sail_riscv_sim` with the IME extensions enabled (temporary `--config-override` JSON in `$PWD`, `--enable-experimental-extensions`), sets VLEN from `--vlen`, and turns Sail's `SUCCESS`/`FAILURE: <code>` output into the exit status. `share/sail/` holds the bare-metal runtime (`crt0.S`, `htif.c`, `link.ld`) that programs must be linked with to run in Sail; see README.md.
 
 ## Backend Selection
 

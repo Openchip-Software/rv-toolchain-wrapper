@@ -58,6 +58,7 @@ else:
 
     container_path = ('/opt/openchip/toolchain/bin'
                       ':/opt/openchip/qemu/bin'
+                      ':/opt/openchip/sail/bin'
                       ':/usr/local/sbin:/usr/local/bin'
                       ':/usr/sbin:/usr/bin:/sbin:/bin')
 
