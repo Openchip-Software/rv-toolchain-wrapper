@@ -24,6 +24,8 @@ Two cross-compilation prefixes are exposed:
 
 Both sets are symlinks to `rv-wrapper.py`; the full binary name is passed verbatim as the command inside the container.
 
+Each `riscv64-openchip-linux-gnu-*` symlink has a `riscv64-linux-gnu-*` alias. For these the script rewrites the prefix, because the container only has the openchip names. Add both symlinks for new tools.
+
 ## Image Resolution Order
 
 1. `$RV_CONTAINER_IMAGE` environment variable (supports shell variable expansion via `os.path.expandvars`)

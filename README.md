@@ -72,6 +72,19 @@ extra configuration.  For paths outside `$PWD` (e.g. a sysroot), extend the
 
 ---
 
+## Classic `riscv64-linux-gnu-*` names
+
+Every `riscv64-openchip-linux-gnu-*` tool is also available under the usual
+distro prefix, so builds using `CROSS_COMPILE=riscv64-linux-gnu-` work
+unchanged. The wrapper translates the prefix; the same container binary runs.
+
+- `bin/` must come before `/usr/bin` in `PATH`, otherwise an installed distro
+  cross compiler is used instead.
+- `gcc -dumpmachine` still reports `riscv64-openchip-linux-gnu`, and the
+  sysroot is the one in the container, not `/usr/riscv64-linux-gnu`.
+
+---
+
 ## Adding a new tool
 
 Create a symlink in `bin/` named exactly as the binary inside the container:
@@ -79,6 +92,9 @@ Create a symlink in `bin/` named exactly as the binary inside the container:
 ```sh
 ln -s rv-wrapper.py bin/<tool-name>
 ```
+
+For a `riscv64-openchip-linux-gnu-*` tool, add the `riscv64-linux-gnu-*`
+symlink as well.
 
 If the tool needs extra container options (additional mounts, env vars, a
 different PATH inside the container), copy `bin/rv-wrapper.py` under a new
