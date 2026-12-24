@@ -6,6 +6,13 @@ import sys
 
 command = os.path.basename(sys.argv[0])
 
+# The classic distro names (riscv64-linux-gnu-gcc, ...) are aliases: the
+# container only provides the tools under the openchip prefix.
+CLASSIC_PREFIX = 'riscv64-linux-gnu-'
+OPENCHIP_PREFIX = 'riscv64-openchip-linux-gnu-'
+if command.startswith(CLASSIC_PREFIX):
+    command = OPENCHIP_PREFIX + command[len(CLASSIC_PREFIX):]
+
 container_image = os.getenv('RV_CONTAINER_IMAGE')
 
 if container_image is None:
